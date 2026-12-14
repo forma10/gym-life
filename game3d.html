@@ -202,12 +202,12 @@ window.startGame = function () {
   }
   var places3d = [];
   function buildWorld() {
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshLambertMaterial({ color: 0x5d6f57 }));
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshLambertMaterial({ color: 0x4f6149 }));
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    var roadMat = new THREE.MeshLambertMaterial({ color: 0x54565b });
+    var roadMat = new THREE.MeshLambertMaterial({ color: 0x45474c });
     for (var i = -3; i <= 3; i++) {
       var rx = new THREE.Mesh(new THREE.PlaneGeometry(420, 10), roadMat);
       rx.rotation.x = -Math.PI / 2;
@@ -221,7 +221,7 @@ window.startGame = function () {
       scene.add(rz);
     }
 
-    var walkMat = new THREE.MeshLambertMaterial({ color: 0xc9c6ba });
+    var walkMat = new THREE.MeshLambertMaterial({ color: 0x8f8d84 });
     for (var a = -3; a <= 3; a++) {
       for (var b = -3; b <= 3; b++) {
         if (a === 0 && b === 0) continue;
@@ -231,7 +231,7 @@ window.startGame = function () {
         scene.add(slab);
       }
     }
-    var plaza = new THREE.Mesh(new THREE.BoxGeometry(34, 0.24, 34), new THREE.MeshLambertMaterial({ color: 0xb9b6aa }));
+    var plaza = new THREE.Mesh(new THREE.BoxGeometry(34, 0.24, 34), new THREE.MeshLambertMaterial({ color: 0x8a887f }));
     plaza.position.set(0, 0.12, 0);
     plaza.receiveShadow = true;
     scene.add(plaza);
@@ -334,6 +334,12 @@ window.startGame = function () {
     hair.position.y = 1.95;
     guy.add(hair);
 
+    var shoeMat = new THREE.MeshLambertMaterial({ color: 0x1b1b1b });
+    var shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.42), shoeMat);
+    shoeL.position.set(0, -0.9, -0.06);
+    shoeL.castShadow = true;
+    var shoeR = shoeL.clone();
+    var handMat = skin;
     function limb(w, h, mat, y) {
       var g2 = new THREE.Group();
       var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), mat);
@@ -352,6 +358,24 @@ window.startGame = function () {
     legL.position.x = -0.17;
     legR = limb(0.22, 0.82, pants, 0.86);
     legR.position.x = 0.17;
+    legL.add(shoeL);
+    legR.add(shoeR);
+    var handL = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.18, 0.2), handMat);
+    handL.position.y = -0.74;
+    armL.add(handL);
+    var handR = handL.clone();
+    armR.add(handR);
+
+    var eyeMat = new THREE.MeshBasicMaterial({ color: 0x20160f });
+    var eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.03), eyeMat);
+    eyeL.position.set(-0.08, 0.03, -0.21);
+    head.add(eyeL);
+    var eyeR = eyeL.clone();
+    eyeR.position.x = 0.08;
+    head.add(eyeR);
+    var nose = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), new THREE.MeshLambertMaterial({ color: 0xd9a276 }));
+    nose.position.set(0, -0.03, -0.22);
+    head.add(nose);
 
     guy.position.set(state.x, 0, state.z);
     scene.add(guy);
@@ -379,6 +403,20 @@ window.startGame = function () {
     cabin.position.set(0, 1.12, -0.15);
     cabin.castShadow = true;
     car.add(cabin);
+    var glassMat = new THREE.MeshLambertMaterial({ color: 0x9fd3ef });
+    var wind = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.42, 0.06), glassMat);
+    wind.position.set(0, 1.14, -1.08);
+    car.add(wind);
+    var wind2 = wind.clone();
+    wind2.position.z = 0.78;
+    car.add(wind2);
+    var lightMat = new THREE.MeshBasicMaterial({ color: 0xfff4c4 });
+    var hl = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.08), lightMat);
+    hl.position.set(-0.6, 0.66, -2.06);
+    car.add(hl);
+    var hr = hl.clone();
+    hr.position.x = 0.6;
+    car.add(hr);
     var wheelMat = new THREE.MeshLambertMaterial({ color: 0x141414 });
     var wpos = [[-0.95, 1.35], [0.95, 1.35], [-0.95, -1.35], [0.95, -1.35]];
     for (var i = 0; i < 4; i++) {
@@ -549,19 +587,22 @@ window.startGame = function () {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    if (renderer.outputEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.getElementById('app').appendChild(renderer.domElement);
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9fc4e8);
-    scene.fog = new THREE.Fog(0x9fc4e8, 70, 190);
+    scene.fog = new THREE.Fog(0x9fc4e8, 95, 260);
 
     camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 400);
     camera.position.set(0, 3.1, 12.6);
 
-    var hemi = new THREE.HemisphereLight(0xcfe4ff, 0x4b5a45, 0.85);
+    var hemi = new THREE.HemisphereLight(0xbcd8f5, 0x3f4b3a, 0.55);
     scene.add(hemi);
-    sun = new THREE.DirectionalLight(0xfff2d6, 1.15);
+    sun = new THREE.DirectionalLight(0xfff0cf, 1.0);
     sun.position.set(38, 52, 24);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
