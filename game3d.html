@@ -1134,7 +1134,6 @@ window.startGame = function () {
     m.position.z -= c2.z;
     m.position.y -= bb.min.y;
     if (size.z < size.x) m.rotation.y = Math.PI / 2;
-    m.rotation.y += Math.PI;
     car.add(m);
     boxCar.visible = false;
     window.__car = true;
