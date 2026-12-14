@@ -606,52 +606,68 @@
   function drawLifter(cx, benchY, barY) {
     var st = g.stats;
     var m = clamp(st.muscle + (g.lift.on ? g.lift.reps * 0.35 : 0), 0, 100) / 100;
-    var wide = 12 + m * 12;
+    var wide = 13 + m * 13;
+    var skin = '#e6b189';
 
-    ctx.fillStyle = '#e6b189';
-    ctx.beginPath(); ctx.arc(cx - 62, benchY - 26, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(cx - 6, benchY + 6, 92, 14, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.arc(cx - 66, benchY - 30, 10, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#2a2119';
-    ctx.beginPath(); ctx.arc(cx - 62, benchY - 29, 9.2, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx - 66, benchY - 33, 10.4, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.ellipse(cx - 62, benchY - 30, 2.6, 2.2, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#1d2733';
-    ctx.beginPath(); ctx.arc(cx - 65, benchY - 27, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx - 61, benchY - 30, 1.4, 0, Math.PI * 2); ctx.fill();
 
-    var grd = ctx.createLinearGradient(cx - 60, 0, cx + 50, 0);
-    grd.addColorStop(0, '#4a7fae');
-    grd.addColorStop(0.5, '#67a0cf');
-    grd.addColorStop(1, '#3f6f9c');
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(cx - 56, benchY - 26); ctx.lineTo(cx - 46, benchY - 22); ctx.stroke();
+
+    var grd = ctx.createLinearGradient(cx - 50, 0, cx + 40, 0);
+    grd.addColorStop(0, '#3f7099');
+    grd.addColorStop(0.45, '#6aa3d2');
+    grd.addColorStop(1, '#39638c');
     ctx.fillStyle = grd;
     ctx.beginPath();
-    ctx.moveTo(cx - 52, benchY - 22);
-    ctx.lineTo(cx + 44, benchY - 26);
-    ctx.lineTo(cx + 44, benchY - 26 + wide * 0.9);
-    ctx.lineTo(cx - 52, benchY - 22 + wide * 0.85);
+    ctx.moveTo(cx - 46, benchY - 30);
+    ctx.quadraticCurveTo(cx - 20, benchY - 40 - wide * 0.4, cx + 10, benchY - 36 - wide * 0.2);
+    ctx.quadraticCurveTo(cx + 34, benchY - 32, cx + 40, benchY - 26);
+    ctx.lineTo(cx + 40, benchY - 26 + wide * 0.8);
+    ctx.quadraticCurveTo(cx + 20, benchY - 16 + wide * 0.5, cx - 46, benchY - 22 + wide * 0.7);
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = '#2b3a4a';
-    ctx.lineWidth = 9;
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    ctx.beginPath();
+    ctx.ellipse(cx - 22, benchY - 30, 13, 6, -0.12, 0, Math.PI * 2);
+    ctx.ellipse(cx + 4, benchY - 30, 13, 6, -0.12, 0, Math.PI * 2);
+    ctx.fill();
+
+    var shX = cx - 34, shY = benchY - 26;
+    var sh2X = cx + 6, sh2Y = benchY - 28;
+    var gripY = barY + 3;
+    var armW = 5.5 + m * 4.5;
+    ctx.strokeStyle = skin;
+    ctx.lineWidth = armW;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx + 44, benchY - 20);
-    ctx.lineTo(cx + 74, benchY - 8);
-    ctx.lineTo(cx + 66, benchY + 2);
+    ctx.moveTo(shX, shY);
+    ctx.lineTo(shX - 12, (shY + gripY) / 2);
+    ctx.lineTo(shX - 4, gripY);
+    ctx.moveTo(sh2X, sh2Y);
+    ctx.lineTo(sh2X + 12, (sh2Y + gripY) / 2);
+    ctx.lineTo(sh2X + 4, gripY);
     ctx.stroke();
 
-    var armW = 5 + m * 4;
-    ctx.strokeStyle = '#e0ab80';
-    ctx.lineWidth = armW;
+    ctx.strokeStyle = '#24303c';
+    ctx.lineWidth = 10 + m * 3;
     ctx.beginPath();
-    ctx.moveTo(cx - 30, benchY - 20);
-    ctx.lineTo(cx - 24, barY + 4);
-    ctx.moveTo(cx + 12, benchY - 22);
-    ctx.lineTo(cx + 18, barY + 4);
+    ctx.moveTo(cx + 40, benchY - 22);
+    ctx.lineTo(cx + 62, benchY - 34);
+    ctx.lineTo(cx + 74, benchY - 22);
     ctx.stroke();
-
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.beginPath();
-    ctx.ellipse(cx - 16, benchY - 14, 13, 7, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx + 8, benchY - 16, 13, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
   }
 
   function drawRack(x, y) {
