@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b3a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>حياة كمال أجسام</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #2b3a2b; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    color: #fff;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #game { position: fixed; inset: 0; display: block; width: 100%; height: 100%; }
+
+  #topbar {
+    position: fixed; top: 0; left: 0; right: 0;
+    padding: calc(8px + env(safe-area-inset-top)) 8px 8px;
+    display: flex; flex-direction: column; gap: 6px;
+    pointer-events: none;
+  }
+  #clock {
+    align-self: center;
+    background: rgba(12, 16, 12, 0.72);
+    border-radius: 999px;
+    padding: 4px 14px;
+    font-size: 13px;
+    letter-spacing: 0.3px;
+  }
+  #stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .stat {
+    background: rgba(12, 16, 12, 0.72);
+    border-radius: 12px;
+    padding: 5px 4px 6px;
+    text-align: center;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .stat span { font-size: 10.5px; color: rgba(255, 255, 255, 0.72); }
+  .stat strong { font-size: 15px; font-weight: 700; }
+
+  #toast {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(150px + env(safe-area-inset-bottom));
+    background: rgba(12, 16, 12, 0.86);
+    border-radius: 999px;
+    padding: 7px 16px;
+    font-size: 13px;
+    max-width: 88vw;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+  }
+  #toast.on { opacity: 1; }
+
+  #pad {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 0 14px calc(14px + env(safe-area-inset-bottom));
+    display: flex; align-items: flex-end; justify-content: space-between;
+    pointer-events: none;
+  }
+  #joy {
+    width: 112px; height: 112px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    position: relative;
+    pointer-events: auto;
+  }
+  #knob {
+    position: absolute; left: 50%; top: 50%;
+    width: 50px; height: 50px; margin: -25px 0 0 -25px;
+    border-radius: 50%;
+    background: rgba(10, 14, 10, 0.6);
+  }
+  #buttons { display: flex; gap: 10px; pointer-events: auto; }
+  .round {
+    width: 76px; height: 76px; border-radius: 50%;
+    border: 0; color: #fff; font-family: inherit; font-size: 15px; font-weight: 700;
+    background: rgba(47, 143, 91, 0.94);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+  }
+  .round.alt { background: rgba(192, 57, 43, 0.94); }
+  .round:active { filter: brightness(0.9); }
+
+  #sheet {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(16, 20, 16, 0.97);
+    border-radius: 18px 18px 0 0;
+    padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+    display: none;
+    flex-direction: column; gap: 8px;
+  }
+  #sheet.on { display: flex; }
+  #sheet h2 { margin: 0 0 2px; font-size: 17px; text-align: center; }
+  #sheet .sub { margin: 0 0 4px; font-size: 12px; color: rgba(255, 255, 255, 0.62); text-align: center; }
+  .sheetbtn {
+    border: 0; border-radius: 12px; padding: 13px 14px;
+    font-family: inherit; font-size: 15px; font-weight: 600;
+    background: #2f8f5b; color: #fff; text-align: center;
+  }
+  .sheetbtn.warn { background: #b5562f; }
+  .sheetbtn.ghost { background: transparent; border: 1px solid rgba(255, 255, 255, 0.3); }
+  .sheetbtn:active { filter: brightness(0.92); }
+  .sheetbtn small { display: block; font-size: 11.5px; font-weight: 400; opacity: 0.8; margin-top: 2px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="topbar">
+  <div id="clock">يوم ١ · ٠٨:٠٠</div>
+  <div id="stats">
+    <div class="stat"><span>فلوس</span><strong id="s-money">٣٠٠</strong></div>
+    <div class="stat"><span>عضل</span><strong id="s-muscle">٢٠٪</strong></div>
+    <div class="stat"><span>دهون</span><strong id="s-fat">٢٢٪</strong></div>
+    <div class="stat"><span>طاقة</span><strong id="s-energy">١٠٠٪</strong></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="pad">
+  <div id="joy"><div id="knob"></div></div>
+  <div id="buttons">
+    <button class="round" id="act">تفاعل</button>
+    <button class="round alt" id="car">اركب</button>
+  </div>
+</div>
+
+<div id="sheet">
+  <h2 id="sheet-title"></h2>
+  <p class="sub" id="sheet-sub"></p>
+  <div id="sheet-body"></div>
+  <button class="sheetbtn ghost" id="sheet-close">إلغاء</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var AR = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+  function num(n) {
+    return String(Math.round(n)).replace(/[0-9]/g, function (d) { return AR[+d]; });
+  }
+  function clock(mins) {
+    var h = Math.floor(mins / 60) % 24, m = Math.floor(mins % 60);
+    var hh = (h < 10 ? '٠' : '') + num(h);
+    var mm = (m < 10 ? '٠' : '') + num(m);
+    return hh + ':' + mm;
+  }
+
+  var W = 1400, H = 1400, ROAD = 150, ZOOM = 0.9;
+
+  var buildings = [
+    { id: 'home', label: 'بيتي', x: 360, y: 360, w: 240, h: 180, color: '#c8b79a', roof: '#8a7458' },
+    { id: 'gym', label: 'الجيم', x: 760, y: 350, w: 250, h: 220, color: '#9fb4c7', roof: '#4a6a86' },
+    { id: 'food', label: 'الأكل', x: 360, y: 770, w: 240, h: 200, color: '#d9c3a0', roof: '#a8724a' },
+    { id: 'work', label: 'الشغل', x: 760, y: 780, w: 260, h: 200, color: '#b9b9a5', roof: '#6f6f5c' }
+  ];
+
+  var START = { day: 1, minutes: 8 * 60, money: 300, muscle: 20, fat: 22, energy: 100 };
+  var SAVE_KEY = 'gym-life-save-v1';
+
+  var g = {
+    px: 660, py: 690, carX: 600, carY: 690, driving: false,
+    stats: { day: START.day, minutes: START.minutes, money: START.money, muscle: START.muscle, fat: START.fat, energy: START.energy },
+    trained: false, junk: 0, dx: 0, dy: 0
+  };
+
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var elMoney = document.getElementById('s-money');
+  var elMuscle = document.getElementById('s-muscle');
+  var elFat = document.getElementById('s-fat');
+  var elEnergy = document.getElementById('s-energy');
+  var elClock = document.getElementById('clock');
+  var elToast = document.getElementById('toast');
+  var sheet = document.getElementById('sheet');
+  var sheetTitle = document.getElementById('sheet-title');
+  var sheetSub = document.getElementById('sheet-sub');
+  var sheetBody = document.getElementById('sheet-body');
+
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var vw = 0, vh = 0;
+
+  function resize() {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    canvas.style.width = vw + 'px';
+    canvas.style.height = vh + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
+  resize();
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+  /* ---------- saving ---------- */
+  var saveOK = true;
+  function save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        v: 1,
+        stats: g.stats,
+        px: Math.round(g.px), py: Math.round(g.py),
+        carX: Math.round(g.carX), carY: Math.round(g.carY),
+        trained: g.trained, junk: g.junk
+      }));
+    } catch (e) {
+      saveOK = false;
+    }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      var d = JSON.parse(raw);
+      if (!d || !d.stats) return;
+      g.stats = {
+        day: d.stats.day || 1,
+        minutes: typeof d.stats.minutes === 'number' ? d.stats.minutes : 8 * 60,
+        money: d.stats.money || 0,
+        muscle: d.stats.muscle || 0,
+        fat: typeof d.stats.fat === 'number' ? d.stats.fat : 22,
+        energy: typeof d.stats.energy === 'number' ? d.stats.energy : 100
+      };
+      if (typeof d.px === 'number') g.px = d.px;
+      if (typeof d.py === 'number') g.py = d.py;
+      if (typeof d.carX === 'number') g.carX = d.carX;
+      if (typeof d.carY === 'number') g.carY = d.carY;
+      g.trained = !!d.trained;
+      g.junk = d.junk || 0;
+    } catch (e) {
+      saveOK = false;
+    }
+  }
+  load();
+  setInterval(save, 8000);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(); });
+  window.addEventListener('pagehide', save);
+
+  /* ---------- ui ---------- */
+  var toastTimer = 0;
+  function say(text) {
+    elToast.textContent = text;
+    elToast.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { elToast.classList.remove('on'); }, 2600);
+  }
+
+  function fatWord(f) {
+    if (f < 12) return 'ناشف';
+    if (f < 18) return 'مشدود';
+    if (f < 26) return 'متوسط';
+    return 'طخين';
+  }
+
+  function paintStats() {
+    var st = g.stats;
+    elMoney.textContent = num(st.money);
+    elMuscle.textContent = num(st.muscle) + '٪';
+    elFat.textContent = num(st.fat) + '٪ · ' + fatWord(st.fat);
+    elEnergy.textContent = num(st.energy) + '٪';
+    elClock.textContent = 'يوم ' + num(st.day) + ' · ' + clock(st.minutes);
+  }
+
+  function openSheet(b) {
+    sheetTitle.textContent = b.label;
+    sheetBody.innerHTML = '';
+    var sub = '';
+    if (b.id === 'home') {
+      sub = 'تنام وتصحى يوم جديد بطاقة كاملة.';
+      addBtn('انام وأبدأ يوم جديد', '', function () { sleep(); });
+    } else if (b.id === 'food') {
+      sub = 'الفلوس اللي معاك: ' + num(g.stats.money) + ' جنيه.';
+      addBtn('أكل صحي', '٦٠ جنيه · طاقة ودهون أقل', function () { eat(true); });
+      addBtn('أكل غلط', '٤٥ جنيه · طاقة بس الدهون بتزيد', function () { eat(false); }, 'warn');
+    } else if (b.id === 'gym') {
+      sub = 'تمرينة بتاخد ساعة وربع وبتنزّل طاقتك.';
+      addBtn('اتمرن', '٤٠ جنيه · العضل بيزيد والدهون بتنزل', function () { train(); });
+    } else if (b.id === 'work') {
+      sub = 'وردية ٤ ساعات.';
+      addBtn('اشتغل وردية', '١٨٠ جنيه · طاقتك بتنزل', function () { work(); });
+    }
+    sheetSub.textContent = sub;
+    sheet.classList.add('on');
+    g.dx = 0; g.dy = 0;
+  }
+  function addBtn(label, sub, fn, cls) {
+    var b = document.createElement('button');
+    b.className = 'sheetbtn' + (cls ? ' ' + cls : '');
+    b.textContent = label;
+    if (sub) {
+      var s = document.createElement('small');
+      s.textContent = sub;
+      b.appendChild(s);
+    }
+    b.addEventListener('click', fn);
+    sheetBody.appendChild(b);
+  }
+  function closeSheet() { sheet.classList.remove('on'); }
+  document.getElementById('sheet-close').addEventListener('click', closeSheet);
+
+  /* ---------- actions ---------- */
+  function sleep() {
+    g.stats.day += 1;
+    g.stats.minutes = 8 * 60;
+    g.stats.energy = 100;
+    if (!g.trained) g.stats.muscle = clamp(g.stats.muscle - 0.4, 0, 100);
+    g.stats.fat = clamp(g.stats.fat + g.junk * 0.5, 3, 60);
+    g.trained = false;
+    g.junk = 0;
+    closeSheet();
+    paintStats();
+    save();
+    say('يوم جديد، الطاقة كاملة');
+  }
+
+  function eat(healthy) {
+    var st = g.stats;
+    var price = healthy ? 60 : 45;
+    if (st.money < price) { say('معاك ' + num(st.money) + ' جنيه، مش كفاية'); return; }
+    st.money -= price;
+    if (healthy) {
+      st.energy = clamp(st.energy + 28, 0, 100);
+      st.fat = clamp(st.fat - 0.6, 3, 60);
+      st.muscle = clamp(st.muscle + 0.15, 0, 100);
+      say('أكل صحي، طاقة زادت والدهون نزلت');
+    } else {
+      st.energy = clamp(st.energy + 38, 0, 100);
+      st.fat = clamp(st.fat + 1.4, 3, 60);
+      g.junk += 1;
+      say('أكل غلط، الطاقة زادت بس الدهون زادت');
+    }
+    st.minutes += 45;
+    closeSheet();
+    paintStats();
+    save();
+  }
+
+  function train() {
+    var st = g.stats;
+    if (st.energy < 20) { say('مش قادر تتمرن، طاقتك قليلة. نام أو كل'); return; }
+    if (st.money < 40) { say('تذكرة الجيم بـ٤٠ جنيه، واللي معاك ' + num(st.money)); return; }
+    st.money -= 40;
+    st.energy = clamp(st.energy - 22, 0, 100);
+    st.muscle = clamp(st.muscle + 2.4, 0, 100);
+    st.fat = clamp(st.fat - 0.5, 3, 60);
+    g.trained = true;
+    st.minutes += 75;
+    closeSheet();
+    paintStats();
+    save();
+    say('تمرينة حلوة، العضل زاد والدهون نزلت شوية');
+  }
+
+  function work() {
+    var st = g.stats;
+    if (st.energy < 25) { say('مش قادر تشتغل، نام الأول'); return; }
+    st.energy = clamp(st.energy - 26, 0, 100);
+    st.money += 180;
+    st.fat = clamp(st.fat + 0.15, 3, 60);
+    st.minutes += 240;
+    closeSheet();
+    paintStats();
+    save();
+    say('خلصت الوردية وخدت ١٨٠ جنيه');
+  }
+
+  function nearBuilding() {
+    var near = null, best = 1e9;
+    for (var i = 0; i < buildings.length; i++) {
+      var b = buildings[i];
+      var inside = g.px > b.x - 70 && g.px < b.x + b.w + 70 && g.py > b.y - 70 && g.py < b.y + b.h + 70;
+      if (!inside) continue;
+      var d = Math.hypot(g.px - (b.x + b.w / 2), g.py - (b.y + b.h / 2));
+      if (d < best) { best = d; near = b; }
+    }
+    return near;
+  }
+
+  document.getElementById('act').addEventListener('click', function () {
+    if (sheet.classList.contains('on')) return;
+    var b = nearBuilding();
+    if (!b) { say('لف في المدينة واقرب من أي مكان عشان تتفاعل'); return; }
+    if (g.driving) { say('انزل من العربية الأول'); return; }
+    openSheet(b);
+  });
+
+  document.getElementById('car').addEventListener('click', function () {
+    var btn = document.getElementById('car');
+    if (g.driving) {
+      g.driving = false;
+      g.px = clamp(g.carX + 46, 20, W - 20);
+      g.py = g.carY;
+      btn.textContent = 'اركب';
+      say('نزلت من العربية');
+    } else {
+      var d = Math.hypot(g.px - g.carX, g.py - g.carY);
+      if (d > 90) { say('قرب من العربية الأول'); return; }
+      g.driving = true;
+      g.px = g.carX;
+      g.py = g.carY;
+      btn.textContent = 'انزل';
+      say('ركبت العربية، سوّق بالعصاية');
+    }
+    save();
+  });
+
+  /* ---------- joystick ---------- */
+  var joy = document.getElementById('joy');
+  var knob = document.getElementById('knob');
+  var joyActive = false, joyId = null, joyCX = 0, joyCY = 0;
+
+  function joyStart(e) {
+    var r = joy.getBoundingClientRect();
+    joyActive = true;
+    joyId = e.pointerId;
+    joyCX = r.left + r.width / 2;
+    joyCY = r.top + r.height / 2;
+    if (joy.setPointerCapture) { try { joy.setPointerCapture(e.pointerId); } catch (err) {} }
+    joyMove(e);
+  }
+  function joyMove(e) {
+    if (!joyActive || e.pointerId !== joyId) return;
+    var max = 40;
+    var dx = e.clientX - joyCX, dy = e.clientY - joyCY;
+    var d = Math.hypot(dx, dy);
+    if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+    knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    g.dx = dx / max;
+    g.dy = dy / max;
+    e.preventDefault();
+  }
+  function joyEnd(e) {
+    if (joyId !== null && e.pointerId !== joyId) return;
+    joyActive = false;
+    joyId = null;
+    knob.style.transform = 'translate(0,0)';
+    g.dx = 0; g.dy = 0;
+  }
+  joy.addEventListener('pointerdown', joyStart);
+  joy.addEventListener('pointermove', joyMove);
+  joy.addEventListener('pointerup', joyEnd);
+  joy.addEventListener('pointercancel', joyEnd);
+  joy.addEventListener('pointerleave', function (e) { if (joyActive && e.buttons === 0) joyEnd(e); });
+
+  var keys = {};
+  window.addEventListener('keydown', function (e) { keys[e.key] = true; });
+  window.addEventListener('keyup', function (e) { keys[e.key] = false; });
+
+  /* ---------- drawing ---------- */
+  function drawPlayer(x, y) {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 18, 14, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#2d5f8b';
+    ctx.fillRect(x - 9, y - 6, 18, 22);
+    ctx.fillStyle = '#e8b98f';
+    ctx.beginPath();
+    ctx.arc(x, y - 14, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#222';
+    ctx.fillRect(x - 9, y - 23, 18, 5);
+  }
+
+  function drawCar(x, y, withDriver) {
+    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillRect(x - 24, y - 34, 48, 76);
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(x - 26, y - 38, 52, 76);
+    ctx.fillStyle = '#26313a';
+    ctx.fillRect(x - 19, y - 26, 38, 20);
+    ctx.fillRect(x - 19, y + 10, 38, 16);
+    if (withDriver) {
+      ctx.fillStyle = '#e8b98f';
+      ctx.beginPath();
+      ctx.arc(x, y - 6, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#1b1b1b';
+    ctx.fillRect(x - 30, y - 26, 6, 18);
+    ctx.fillRect(x + 24, y - 26, 6, 18);
+    ctx.fillRect(x - 30, y + 8, 6, 18);
+    ctx.fillRect(x + 24, y + 8, 6, 18);
+  }
+
+  function draw() {
+    var st = g.stats;
+    var viewW = vw / ZOOM, viewH = vh / ZOOM;
+    var camX = clamp(g.px - viewW / 2, 0, Math.max(0, W - viewW));
+    var camY = clamp(g.py - viewH / 2, 0, Math.max(0, H - viewH));
+
+    ctx.clearRect(0, 0, vw, vh);
+    ctx.save();
+    ctx.scale(ZOOM, ZOOM);
+    ctx.translate(-camX, -camY);
+
+    ctx.fillStyle = '#3f5f3a';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#4a4a4d';
+    for (var i = 0; i < 3; i++) {
+      ctx.fillRect(0, 240 + i * 400, W, ROAD - 60);
+      ctx.fillRect(240 + i * 400, 0, ROAD - 60, H);
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([18, 22]);
+    for (var j = 0; j < 3; j++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 285 + j * 400);
+      ctx.lineTo(W, 285 + j * 400);
+      ctx.moveTo(285 + j * 400, 0);
+      ctx.lineTo(285 + j * 400, H);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    for (var k = 0; k < buildings.length; k++) {
+      var b = buildings[k];
+      ctx.fillStyle = 'rgba(0,0,0,0.25)';
+      ctx.fillRect(b.x + 8, b.y + 10, b.w, b.h);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = b.roof;
+      ctx.fillRect(b.x, b.y, b.w, 34);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 22px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label, b.x + b.w / 2, b.y + 25);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(b.x + 20, b.y + 60, 34, 30);
+      ctx.fillRect(b.x + b.w - 54, b.y + 60, 34, 30);
+      ctx.fillStyle = 'rgba(60,50,40,0.5)';
+      ctx.fillRect(b.x + b.w / 2 - 26, b.y + b.h - 52, 52, 52);
+    }
+
+    if (!g.driving) drawCar(g.carX, g.carY, false);
+    if (!g.driving) drawPlayer(g.px, g.py);
+    if (g.driving) drawCar(g.carX, g.carY + 6, true);
+
+    var near = nearBuilding();
+    if (near && !g.driving) {
+      ctx.strokeStyle = 'rgba(255,220,90,0.9)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(g.px, g.py, 34, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---------- loop ---------- */
+  var last = performance.now();
+  var statTick = 0;
+
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    var st = g.stats;
+
+    var ix = g.dx, iy = g.dy;
+    if (keys.ArrowLeft || keys.a) ix -= 1;
+    if (keys.ArrowRight || keys.d) ix += 1;
+    if (keys.ArrowUp || keys.w) iy -= 1;
+    if (keys.ArrowDown || keys.s) iy += 1;
+    var len = Math.hypot(ix, iy);
+    if (len > 1) { ix /= len; iy /= len; }
+
+    var frozen = sheet.classList.contains('on');
+    if (!frozen && (ix || iy)) {
+      var speed = (g.driving ? 330 : 140) * (st.energy > 10 ? 1 : 0.6);
+      var nx = clamp(g.px + ix * speed * dt, 20, W - 20);
+      var ny = clamp(g.py + iy * speed * dt, 20, H - 20);
+      var blocked = false;
+      if (!g.driving) {
+        for (var i = 0; i < buildings.length; i++) {
+          var b = buildings[i];
+          if (nx > b.x - 6 && nx < b.x + b.w + 6 && ny > b.y - 6 && ny < b.y + b.h + 6) { blocked = true; break; }
+        }
+      }
+      if (!blocked) { g.px = nx; g.py = ny; }
+      if (g.driving) { g.carX = g.px; g.carY = g.py; }
+    }
+
+    st.minutes += dt * 2;
+    if (st.minutes > 24 * 60) st.minutes = 24 * 60;
+    st.energy = clamp(st.energy - dt * 0.05, 0, 100);
+
+    draw();
+
+    statTick += dt;
+    if (statTick > 0.2) { statTick = 0; paintStats(); }
+
+    requestAnimationFrame(frame);
+  }
+
+  paintStats();
+  requestAnimationFrame(frame);
+  setTimeout(function () { say('العصاية للحركة، وتفاعل عند أي مكان'); }, 700);
+  if (!saveOK) {
+    setTimeout(function () { say('المتصفح مش بيسمح بالحفظ، التقدم مش هيتحفظ'); }, 3400);
+  }
+})();
+</script>
+</body>
+</html>
