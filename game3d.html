@@ -1142,6 +1142,11 @@ window.startGame = function () {
   function loadCar() {
     if (!THREE.GLTFLoader) return;
     var loader = new THREE.GLTFLoader();
+    if (THREE.DRACOLoader) {
+      var dl = new THREE.DRACOLoader();
+      dl.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.4.1/');
+      loader.setDRACOLoader(dl);
+    }
     loader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r140/examples/models/gltf/ferrari.glb', setupCar, undefined, function () {});
   }
 
@@ -1152,6 +1157,7 @@ window.startGame = function () {
 (function () {
   var three = ['https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.min.js', 'https://unpkg.com/three@0.140.0/build/three.min.js'];
   var gltf = ['https://cdn.jsdelivr.net/npm/three@0.140.0/examples/js/loaders/GLTFLoader.js', 'https://unpkg.com/three@0.140.0/examples/js/loaders/GLTFLoader.js'];
+  var draco = ['https://cdn.jsdelivr.net/npm/three@0.140.0/examples/js/loaders/DRACOLoader.js', 'https://unpkg.com/three@0.140.0/examples/js/loaders/DRACOLoader.js'];
   function load(list, i, done) {
     if (i >= list.length) { document.getElementById('loading').textContent = 'مش قادر يحمّل المحرك، حدّث الصفحة'; return; }
     var s = document.createElement('script');
@@ -1161,7 +1167,9 @@ window.startGame = function () {
     document.head.appendChild(s);
   }
   load(three, 0, function () {
-    load(gltf, 0, function () { if (window.startGame) window.startGame(); });
+    load(gltf, 0, function () {
+      load(draco, 0, function () { if (window.startGame) window.startGame(); });
+    });
   });
 })();
 </script>
