@@ -101,10 +101,10 @@
   var START = { day: 1, minutes: 8 * 60, money: 300, muscle: 20, fat: 22, energy: 100 };
 
   var places = [
-    { id: 'home', label: 'بيتي', x: 300, y: 300, w: 250, h: 170, hgt: 72, wall: '#cdb79c', roof: '#7d6349' },
-    { id: 'gym', label: 'الجيم', x: 800, y: 280, w: 290, h: 200, hgt: 98, wall: '#9db3c6', roof: '#3f5f78' },
-    { id: 'food', label: 'الأكل', x: 300, y: 860, w: 250, h: 180, hgt: 64, wall: '#dcc59f', roof: '#96633c' },
-    { id: 'work', label: 'الشغل', x: 800, y: 860, w: 280, h: 190, hgt: 115, wall: '#b8b8a4', roof: '#5f5f4c' }
+    { id: 'home', label: 'بيتي', x: 300, y: 300, w: 250, h: 170, hgt: 58, wall: '#cdb79c', roof: '#7d6349' },
+    { id: 'gym', label: 'الجيم', x: 800, y: 280, w: 290, h: 200, hgt: 78, wall: '#9db3c6', roof: '#3f5f78' },
+    { id: 'food', label: 'الأكل', x: 300, y: 860, w: 250, h: 180, hgt: 50, wall: '#dcc59f', roof: '#96633c' },
+    { id: 'work', label: 'الشغل', x: 800, y: 860, w: 280, h: 190, hgt: 88, wall: '#b8b8a4', roof: '#5f5f4c' }
   ];
 
   var g = {
@@ -186,9 +186,9 @@
   }
   /* ---------- projection ---------- */
   var cam = { x: g.px, y: g.py };
-  var ZOOM = 1.32;
+  var ZOOM = 0.95;
   function sx(x) { return vw / 2 + (x - cam.x) * ZOOM; }
-  function sy(y) { return vh * 0.60 + (y - cam.y) * TILT * ZOOM; }
+  function sy(y) { return vh * 0.62 + (y - cam.y) * TILT * ZOOM; }
 
   function shade(hex, amt) {
     var n = parseInt(hex.slice(1), 16);
