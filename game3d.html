@@ -61,9 +61,8 @@
 </div>
 <div id="rotate"><div class="ic"></div><p>لف الموبايل بالعرض<br>عشان تلعب صح</p></div>
 <div id="loading">بتبني المدينة…</div>
-<script src="three.min.js"></script>
 <script>
-(function () {
+window.startGame = function () {
   'use strict';
   var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
   function num(n) { return String(Math.round(n)).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
@@ -584,6 +583,25 @@
   }
 
   init();
+};
+</script>
+<script>
+(function () {
+  var srcs = ['https://unpkg.com/three@0.150.1/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js'];
+  var i = 0;
+  function next() {
+    if (window.THREE) { window.startGame(); return; }
+    if (i >= srcs.length) {
+      document.getElementById('loading').textContent = 'مش قادر يحمّل المحرك، حدّث الصفحة';
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = srcs[i++];
+    s.onload = function () { if (window.THREE) window.startGame(); else next(); };
+    s.onerror = next;
+    document.head.appendChild(s);
+  }
+  next();
 })();
 </script>
 </body>
