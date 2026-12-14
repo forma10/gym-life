@@ -807,6 +807,27 @@ window.startGame = function () {
     var hemi = new THREE.HemisphereLight(0xbcd8f5, 0x3f4b3a, 0.5);
     scene.add(hemi);
     sun = new THREE.DirectionalLight(0xfff0cf, 0.82);
+    sun.position.set(38, 52, 24);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -70;
+    sun.shadow.camera.right = 70;
+    sun.shadow.camera.top = 70;
+    sun.shadow.camera.bottom = -70;
+    sun.shadow.camera.far = 220;
+    sun.shadow.bias = -0.0012;
+    scene.add(sun);
+
+    buildWorld();
+    buildGuy();
+    buildCar();
+    buildGym();
+    paintStats();
+    el.loading.style.display = 'none';
+    say('امشي بالعصاية، ولفّ بالعربية زي سان أندرياس');
+    requestAnimationFrame(frame);
+  }
+
   /* ---------- gym interior ---------- */
   var INSIDE = null;
   var GYM = { x: 0, z: 500, hw: 9, hl: 12, h: 4.8 };
@@ -1052,26 +1073,6 @@ window.startGame = function () {
   }
 
   window.__g = function () { return { state: state, GYM: GYM, enterGym: enterGym, exitGym: exitGym, gymAct: gymAct, trainSet: trainSet, camera: function () { return camera; }, guy: function () { return guy; } }; };
-    sun.position.set(38, 52, 24);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -70;
-    sun.shadow.camera.right = 70;
-    sun.shadow.camera.top = 70;
-    sun.shadow.camera.bottom = -70;
-    sun.shadow.camera.far = 220;
-    sun.shadow.bias = -0.0012;
-    scene.add(sun);
-
-    buildWorld();
-    buildGuy();
-    buildCar();
-    buildGym();
-    paintStats();
-    el.loading.style.display = 'none';
-    say('امشي بالعصاية، ولفّ بالعربية زي سان أندرياس');
-    requestAnimationFrame(frame);
-  }
 
   init();
 };
