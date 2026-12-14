@@ -72,7 +72,7 @@ window.startGame = function () {
 
   var state = {
     stats: { day: 1, minutes: 480, money: 300, muscle: 20, fat: 22, energy: 100 },
-    x: 0, z: 6, rot: Math.PI, driving: false
+    x: 0, z: 11, rot: 0, driving: false
   };
   try {
     var raw = localStorage.getItem(SAVE_KEY);
@@ -295,7 +295,7 @@ window.startGame = function () {
       scene.add(rz);
     }
 
-    var walkTex = paveTexture('#9d9a90', '#82806f', 4);
+    var walkTex = paveTexture('#8e8b81', '#75735f', 4);
     walkTex.repeat.set(8, 8);
     var walkMat = new THREE.MeshLambertMaterial({ map: walkTex });
     for (var a = -3; a <= 3; a++) {
@@ -307,7 +307,7 @@ window.startGame = function () {
         scene.add(slab);
       }
     }
-    var plazaTex = paveTexture('#8d8b80', '#6e6c62', 3);
+    var plazaTex = paveTexture('#7f7d72', '#63615a', 3);
     plazaTex.repeat.set(9, 9);
     var plaza = new THREE.Mesh(new THREE.BoxGeometry(31, 0.24, 31), new THREE.MeshLambertMaterial({ map: plazaTex }));
     plaza.position.set(0, 0.12, 0);
@@ -317,11 +317,12 @@ window.startGame = function () {
     // plaza props: fountain, benches, planters
     var stoneMat = new THREE.MeshLambertMaterial({ color: 0xb3b0a4 });
     var waterMat = new THREE.MeshLambertMaterial({ color: 0x4f93b8, transparent: true, opacity: 0.85 });
-    var basin = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.3, 0.6, 18), stoneMat);
+    buildings.push({ x: 0, z: 0, w: 6.8, d: 6.8, h: 2 });
+    var basin = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.9, 0.6, 18), stoneMat);
     basin.position.set(0, 0.5, 0);
     basin.castShadow = true; basin.receiveShadow = true;
     scene.add(basin);
-    var water = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.12, 18), waterMat);
+    var water = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.12, 18), waterMat);
     water.position.set(0, 0.76, 0);
     scene.add(water);
     var column = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 1.7, 10), stoneMat);
@@ -662,6 +663,7 @@ window.startGame = function () {
 
   /* ---------- collision ---------- */
   function blocked(nx, nz) {
+    if (INSIDE) return blockedInside(nx, nz);
     var r = 0.7;
     for (var i = 0; i < buildings.length; i++) {
       var b = buildings[i];
@@ -682,9 +684,10 @@ window.startGame = function () {
   }
 
   el.act.addEventListener('click', function () {
+    if (INSIDE === 'gym') { gymAct(); return; }
     var p = nearestPlace();
     if (!p) { say('امشي لحد أي مكان واقرب من بابه'); return; }
-    if (p.id === 'gym') say('الجيم من جوه في النسخة اللي بعدها');
+    if (p.id === 'gym') { enterGym(); return; }
     else if (p.id === 'home') say('البيت من جوه في النسخة اللي بعدها');
     else if (p.id === 'food') say('الأكل جوّه في النسخة اللي بعدها');
     else say('الشغل جوّه في النسخة اللي بعدها');
@@ -745,12 +748,25 @@ window.startGame = function () {
       legR.rotation.x = -swing;
       armL.rotation.x = -swing * 0.8;
       armR.rotation.x = swing * 0.8;
+      if (trainT > 0) {
+        trainT += dt;
+        var pr = Math.abs(Math.sin(trainT * 4.2));
+        if (barMesh) barMesh.position.y = 1.05 + pr * 0.52;
+        guy.position.y = -pr * 0.12;
+        if (trainT > 2.4) { trainT = 0; if (barMesh) barMesh.position.y = 1.16; guy.position.y = 0; }
+      }
     }
 
-    var dist = state.driving ? 9 : 6.6;
-    var height = state.driving ? 4.2 : 3.1;
+    var dist = state.driving ? 9 : (INSIDE ? 4.6 : 6.6);
+    var height = state.driving ? 4.2 : (INSIDE ? 2.7 : 3.1);
     var offX = Math.sin(state.rot) * dist, offZ = Math.cos(state.rot) * dist;
     var want = new THREE.Vector3(state.x + offX, height, state.z + offZ);
+    if (INSIDE) {
+      var GG = GYM;
+      want.x = clamp(want.x, GG.x - GG.hw + 1, GG.x + GG.hw - 1);
+      want.z = clamp(want.z, GG.z - GG.hl + 1, GG.z + GG.hl - 0.7);
+      want.y = clamp(want.y, 1.9, GG.h - 0.5);
+    }
     camera.position.lerp(want, Math.min(1, dt * 4.5));
     camTarget.lerp(new THREE.Vector3(state.x, state.driving ? 1.4 : 1.5, state.z), Math.min(1, dt * 7));
     camera.lookAt(camTarget);
@@ -772,7 +788,7 @@ window.startGame = function () {
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 0.96;
     if (renderer.outputEncoding !== undefined) renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     document.getElementById('app').appendChild(renderer.domElement);
@@ -784,13 +800,258 @@ window.startGame = function () {
     camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 400);
     camera.position.set(0, 3.1, 12.6);
 
-    var hemi = new THREE.HemisphereLight(0xbcd8f5, 0x3f4b3a, 0.55);
+    var hemi = new THREE.HemisphereLight(0xbcd8f5, 0x3f4b3a, 0.5);
     scene.add(hemi);
-    sun = new THREE.DirectionalLight(0xfff0cf, 1.0);
+    sun = new THREE.DirectionalLight(0xfff0cf, 0.82);
     sun.position.set(38, 52, 24);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -70;
+  /* ---------- gym interior ---------- */
+  var INSIDE = null;
+  var GYM = { x: 0, z: 500, hw: 9, hl: 12, h: 4.8 };
+  var gymBlockers = [];
+  var barMesh = null, trainT = 0, repsTotal = 0, benchPos = { x: 0, z: 0 };
+
+  function addBlocker(list, x, z, w, d) { list.push({ x: x, z: z, w: w, d: d }); }
+
+  function buildGym() {
+    var G = GYM;
+    benchPos = { x: G.x, z: G.z - 6.2 };
+
+    var floorTex = paveTexture('#34373c', '#25272b', 4);
+    floorTex.repeat.set(9, 12);
+    var floor = new THREE.Mesh(new THREE.PlaneGeometry(G.hw * 2, G.hl * 2), new THREE.MeshLambertMaterial({ map: floorTex }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(G.x, 0.02, G.z);
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    var wallMat = new THREE.MeshLambertMaterial({ color: 0x5e646c });
+    var wallMat2 = new THREE.MeshLambertMaterial({ color: 0x4b5057 });
+    var ceilMat = new THREE.MeshLambertMaterial({ color: 0x3c4046 });
+
+    var back = new THREE.Mesh(new THREE.BoxGeometry(G.hw * 2 + 0.6, G.h, 0.3), wallMat);
+    back.position.set(G.x, G.h / 2, G.z - G.hl);
+    scene.add(back);
+    var left = new THREE.Mesh(new THREE.BoxGeometry(0.3, G.h, G.hl * 2), wallMat2);
+    left.position.set(G.x - G.hw, G.h / 2, G.z);
+    scene.add(left);
+    var right = left.clone();
+    right.position.x = G.x + G.hw;
+    scene.add(right);
+
+    var doorHalf = 2.2;
+    var segW = G.hw - doorHalf;
+    var f1 = new THREE.Mesh(new THREE.BoxGeometry(segW, G.h, 0.3), wallMat);
+    f1.position.set(G.x - (doorHalf + segW / 2), G.h / 2, G.z + G.hl);
+    scene.add(f1);
+    var f2 = f1.clone();
+    f2.position.x = G.x + (doorHalf + segW / 2);
+    scene.add(f2);
+    var header = new THREE.Mesh(new THREE.BoxGeometry(doorHalf * 2, G.h - 2.9, 0.3), wallMat);
+    header.position.set(G.x, 2.9 + (G.h - 2.9) / 2, G.z + G.hl);
+    scene.add(header);
+
+    var ceil = new THREE.Mesh(new THREE.PlaneGeometry(G.hw * 2, G.hl * 2), ceilMat);
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.set(G.x, G.h, G.z);
+    scene.add(ceil);
+
+    var stripMat = new THREE.MeshBasicMaterial({ color: 0xfdf6e3 });
+    for (var li = -1; li <= 1; li += 2) {
+      for (var lj = -1; lj <= 1; lj += 2) {
+        var strip = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.5), stripMat);
+        strip.position.set(G.x + li * 4, G.h - 0.12, G.z + lj * 6);
+        scene.add(strip);
+      }
+    }
+    var p1l = new THREE.PointLight(0xfff4e2, 0.85, 30);
+    p1l.position.set(G.x - 3, G.h - 0.7, G.z - 6);
+    scene.add(p1l);
+    var p2l = new THREE.PointLight(0xfff4e2, 0.85, 30);
+    p2l.position.set(G.x + 3, G.h - 0.7, G.z + 5);
+    scene.add(p2l);
+
+    var mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(9.2, 2.9, 0.12), new THREE.MeshLambertMaterial({ color: 0x2b2f34 }));
+    mirrorFrame.position.set(G.x, 2.05, G.z - G.hl + 0.18);
+    scene.add(mirrorFrame);
+    var mirror = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 2.6), new THREE.MeshLambertMaterial({ color: 0xa8c6da }));
+    mirror.position.set(G.x, 2.05, G.z - G.hl + 0.26);
+    scene.add(mirror);
+
+    // bench press station
+    var metal = new THREE.MeshLambertMaterial({ color: 0x8e949b });
+    var iron = new THREE.MeshLambertMaterial({ color: 0x23262a });
+    var padMat = new THREE.MeshLambertMaterial({ color: 0x2a2d31 });
+    var bench = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.34, 2.6), padMat);
+    bench.position.set(benchPos.x, 0.6, benchPos.z);
+    bench.castShadow = true;
+    scene.add(bench);
+    var benchLegs = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.4), metal);
+    benchLegs.position.set(benchPos.x, 0.28, benchPos.z);
+    scene.add(benchLegs);
+    for (var pi = -1; pi <= 1; pi += 2) {
+      var post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.5, 0.16), metal);
+      post.position.set(benchPos.x + pi * 1.15, 0.75, benchPos.z - 1.35);
+      post.castShadow = true;
+      scene.add(post);
+    }
+    var bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.5, 8), metal);
+    bar.rotation.z = Math.PI / 2;
+    bar.position.set(benchPos.x, 1.16, benchPos.z - 1.35);
+    bar.castShadow = true;
+    scene.add(bar);
+    barMesh = bar;
+    for (var pj = -1; pj <= 1; pj += 2) {
+      for (var pk = 0; pk < 2; pk++) {
+        var plate = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.12, 12), iron);
+        plate.rotation.z = Math.PI / 2;
+        plate.position.set(benchPos.x + pj * (0.95 + pk * 0.14), 1.16, benchPos.z - 1.35);
+        scene.add(plate);
+      }
+    }
+    addBlocker(gymBlockers, benchPos.x, benchPos.z - 0.6, 2.6, 4.4);
+
+    // dumbbell rack along right wall
+    var rack = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.5, 6), metal);
+    rack.position.set(G.x + G.hw - 0.9, 0.75, G.z - 2);
+    rack.castShadow = true;
+    scene.add(rack);
+    for (var di = 0; di < 3; di++) {
+      for (var dj = 0; dj < 6; dj++) {
+        var db = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.55, 8), iron);
+        db.rotation.z = Math.PI / 2;
+        db.position.set(G.x + G.hw - 0.9, 0.5 + di * 0.42, G.z - 4.6 + dj * 0.95);
+        scene.add(db);
+      }
+    }
+    addBlocker(gymBlockers, G.x + G.hw - 0.9, G.z - 2, 1.6, 6.6);
+
+    // squat rack
+    var sq = new THREE.Group();
+    var sqBase = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.2, 2.4), metal);
+    sqBase.position.y = 0.1;
+    sq.add(sqBase);
+    for (var si = -1; si <= 1; si += 2) {
+      var up = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.6, 0.16), metal);
+      up.position.set(si * 1.05, 1.3, 0);
+      sq.add(up);
+    }
+    var sqBar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 8), metal);
+    sqBar.rotation.z = Math.PI / 2;
+    sqBar.position.set(0, 1.75, 0);
+    sq.add(sqBar);
+    sq.position.set(G.x - G.hw + 2.4, 0, G.z - 6);
+    scene.add(sq);
+    addBlocker(gymBlockers, G.x - G.hw + 2.4, G.z - 6, 3, 3);
+
+    // treadmill
+    var tread = new THREE.Group();
+    var deck = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.3, 2.8), new THREE.MeshLambertMaterial({ color: 0x2f3338 }));
+    deck.position.y = 0.25;
+    tread.add(deck);
+    var belt = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 2.4), new THREE.MeshLambertMaterial({ color: 0x1b1e21 }));
+    belt.rotation.x = -Math.PI / 2;
+    belt.position.y = 0.42;
+    tread.add(belt);
+    var tower = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 0.25), metal);
+    tower.position.set(0, 1.1, -1.25);
+    tread.add(tower);
+    var screen = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.45), new THREE.MeshBasicMaterial({ color: 0x7ad3a8 }));
+    screen.position.set(0, 1.35, -1.1);
+    tread.add(screen);
+    tread.position.set(G.x - G.hw + 2.2, 0, G.z + 5.5);
+    tread.rotation.y = Math.PI / 2;
+    scene.add(tread);
+    addBlocker(gymBlockers, G.x - G.hw + 2.2, G.z + 5.5, 3.2, 1.8);
+
+    // posters
+    function poster(txt, col, px, py, pz, ry) {
+      var c = document.createElement('canvas');
+      c.width = 128; c.height = 180;
+      var x = c.getContext('2d');
+      x.fillStyle = col; x.fillRect(0, 0, 128, 180);
+      x.fillStyle = 'rgba(0,0,0,0.35)';
+      x.fillRect(10, 10, 108, 160);
+      x.fillStyle = '#fff';
+      x.font = 'bold 40px system-ui, sans-serif';
+      x.textAlign = 'center';
+      x.fillText(txt, 64, 105);
+      var t = new THREE.CanvasTexture(c);
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2), new THREE.MeshBasicMaterial({ map: t }));
+      m.position.set(px, py, pz);
+      m.rotation.y = ry;
+      scene.add(m);
+    }
+    poster('حديد', '#b23a2a', G.x - G.hw + 0.22, 2.6, G.z - 1.5, Math.PI / 2);
+    poster('قوة', '#2f6f4f', G.x + G.hw - 0.22, 2.6, G.z + 6.5, -Math.PI / 2);
+    poster('كارديو', '#2f5f8f', G.x - 3.4, 2.6, G.z - G.hl + 0.3, 0);
+
+    // water cooler near door
+    var cooler = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.2, 0.7), new THREE.MeshLambertMaterial({ color: 0xd9e6ee }));
+    cooler.position.set(G.x + G.hw - 1.2, 0.6, G.z + G.hl - 1.4);
+    scene.add(cooler);
+    addBlocker(gymBlockers, G.x + G.hw - 1.2, G.z + G.hl - 1.4, 1.2, 1.2);
+  }
+
+  function blockedInside(nx, nz) {
+    var G = GYM, r = 0.6;
+    if (nx < G.x - G.hw + r || nx > G.x + G.hw - r) return true;
+    if (nz < G.z - G.hl + r || nz > G.z + G.hl - r) return true;
+    for (var i = 0; i < gymBlockers.length; i++) {
+      var b = gymBlockers[i];
+      if (Math.abs(nx - b.x) < b.w / 2 + r && Math.abs(nz - b.z) < b.d / 2 + r) return true;
+    }
+    return false;
+  }
+
+  function enterGym() {
+    INSIDE = 'gym';
+    state.x = GYM.x;
+    state.z = GYM.z + 9.4;
+    state.rot = 0;
+    guy.position.set(state.x, 0, state.z);
+    guy.rotation.y = state.rot;
+    camera.position.set(state.x, 2.7, state.z + 5.4);
+    say('دخلت الجيم. قرّب من البنش واضغط «تفاعل»');
+  }
+
+  function exitGym() {
+    INSIDE = null;
+    state.x = 40;
+    state.z = 11;
+    state.rot = Math.PI;
+    guy.position.set(state.x, 0, state.z);
+    say('خرجت من الجيم');
+  }
+
+  function nearBench() {
+    return Math.hypot(state.x - benchPos.x, state.z - (benchPos.z + 2.4)) < 3.4;
+  }
+
+  function trainSet() {
+    if (trainT > 0) return;
+    if (!nearBench()) { say('قرّب من البنش الأول'); return; }
+    if (state.stats.energy < 8) { say('طاقتك خلصت، نام في البيت الأول'); return; }
+    trainT = 0.001;
+    repsTotal += 8;
+    state.stats.muscle = clamp(state.stats.muscle + 1.2, 0, 100);
+    state.stats.fat = clamp(state.stats.fat - 0.35, 3, 60);
+    state.stats.energy = clamp(state.stats.energy - 7, 0, 100);
+    state.stats.minutes = Math.min(1440, state.stats.minutes + 12);
+    paintStats();
+    save();
+    say('٨ عدّات! العضل ' + num(state.stats.muscle) + '٪ · مجموع العدّات ' + num(repsTotal));
+  }
+
+  function gymAct() {
+    if (state.z > GYM.z + GYM.hl - 1.6) { exitGym(); return; }
+    if (nearBench()) { trainSet(); return; }
+    say('امشي ناحية البنش أو الباب');
+  }
+
+  window.__g = function () { return { state: state, GYM: GYM, enterGym: enterGym, exitGym: exitGym, gymAct: gymAct, trainSet: trainSet, camera: function () { return camera; }, guy: function () { return guy; } }; };
     sun.shadow.camera.right = 70;
     sun.shadow.camera.top = 70;
     sun.shadow.camera.bottom = -70;
@@ -801,6 +1062,7 @@ window.startGame = function () {
     buildWorld();
     buildGuy();
     buildCar();
+    buildGym();
     paintStats();
     el.loading.style.display = 'none';
     say('امشي بالعصاية، ولفّ بالعربية زي سان أندرياس');
