@@ -752,6 +752,7 @@ window.startGame = function () {
       legR.rotation.x = -swing;
       armL.rotation.x = -swing * 0.8;
       armR.rotation.x = swing * 0.8;
+      if (heroMixer) playHero(moving ? (Math.abs(inp.fwd) > 0.85 ? 'Run' : 'Walk') : 'Idle');
       if (trainT > 0) {
         trainT += dt;
         var pr = Math.abs(Math.sin(trainT * 4.2));
@@ -775,6 +776,7 @@ window.startGame = function () {
     camTarget.lerp(new THREE.Vector3(state.x, state.driving ? 1.4 : 1.5, state.z), Math.min(1, dt * 7));
     camera.lookAt(camTarget);
 
+    if (heroMixer) heroMixer.update(dt);
     st.minutes += dt * 2;
     if (st.minutes > 1440) st.minutes = 1440;
     st.energy = clamp(st.energy - dt * 0.05, 0, 100);
@@ -822,6 +824,7 @@ window.startGame = function () {
     buildGuy();
     buildCar();
     buildGym();
+    loadHero();
     paintStats();
     el.loading.style.display = 'none';
     say('امشي بالعصاية، ولفّ بالعربية زي سان أندرياس');
@@ -1073,27 +1076,63 @@ window.startGame = function () {
   }
 
   window.__g = function () { return { state: state, GYM: GYM, enterGym: enterGym, exitGym: exitGym, gymAct: gymAct, trainSet: trainSet, camera: function () { return camera; }, guy: function () { return guy; } }; };
+  /* ---------- real GLB models ---------- */
+  var heroMixer = null, heroActions = {}, heroCurrent = '', heroModel = null;
+  function playHero(name) {
+    if (!heroActions[name] || heroCurrent === name) return;
+    var prev = heroActions[heroCurrent];
+    var next = heroActions[name];
+    next.reset();
+    next.setEffectiveWeight(1);
+    next.play();
+    if (prev && prev !== next) prev.crossFadeTo(next, 0.22, false);
+    heroCurrent = name;
+  }
+  function setupHero(gltf) {
+    var boxGuy = new THREE.Group();
+    while (guy.children.length) boxGuy.add(guy.children[0]);
+    guy.add(boxGuy);
+    heroModel = gltf.scene;
+    heroModel.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    var bb = new THREE.Box3().setFromObject(heroModel);
+    var hh = Math.max(0.1, bb.max.y - bb.min.y);
+    var sc = 1.82 / hh;
+    heroModel.scale.setScalar(sc);
+    heroModel.position.y = -bb.min.y * sc;
+    guy.add(heroModel);
+    boxGuy.visible = false;
+    heroMixer = new THREE.AnimationMixer(heroModel);
+    for (var i = 0; i < gltf.animations.length; i++) {
+      var clip = gltf.animations[i];
+      heroActions[clip.name] = heroMixer.clipAction(clip);
+    }
+    playHero('Idle');
+    window.__hero = true;
+  }
+  function loadHero() {
+    if (!THREE.GLTFLoader) return;
+    var loader = new THREE.GLTFLoader();
+    loader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r140/examples/models/gltf/Soldier.glb', setupHero, undefined, function () {});
+  }
 
   init();
 };
 </script>
 <script>
 (function () {
-  var srcs = ['https://unpkg.com/three@0.150.1/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js'];
-  var i = 0;
-  function next() {
-    if (window.THREE) { window.startGame(); return; }
-    if (i >= srcs.length) {
-      document.getElementById('loading').textContent = 'مش قادر يحمّل المحرك، حدّث الصفحة';
-      return;
-    }
+  var three = ['https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.min.js', 'https://unpkg.com/three@0.140.0/build/three.min.js'];
+  var gltf = ['https://cdn.jsdelivr.net/npm/three@0.140.0/examples/js/loaders/GLTFLoader.js', 'https://unpkg.com/three@0.140.0/examples/js/loaders/GLTFLoader.js'];
+  function load(list, i, done) {
+    if (i >= list.length) { document.getElementById('loading').textContent = 'مش قادر يحمّل المحرك، حدّث الصفحة'; return; }
     var s = document.createElement('script');
-    s.src = srcs[i++];
-    s.onload = function () { if (window.THREE) window.startGame(); else next(); };
-    s.onerror = next;
+    s.src = list[i];
+    s.onload = function () { done(); };
+    s.onerror = function () { load(list, i + 1, done); };
     document.head.appendChild(s);
   }
-  next();
+  load(three, 0, function () {
+    load(gltf, 0, function () { if (window.startGame) window.startGame(); });
+  });
 })();
 </script>
 </body>
