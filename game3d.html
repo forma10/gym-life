@@ -137,14 +137,31 @@ window.startGame = function () {
 
   function windowTexture(base, winColor) {
     var c = document.createElement('canvas');
-    c.width = 64; c.height = 64;
+    c.width = 128; c.height = 128;
     var x = c.getContext('2d');
-    x.fillStyle = base; x.fillRect(0, 0, 64, 64);
-    x.fillStyle = winColor;
-    x.fillRect(8, 10, 18, 16);
-    x.fillRect(38, 10, 18, 16);
-    x.fillRect(8, 38, 18, 16);
-    x.fillRect(38, 38, 18, 16);
+    x.fillStyle = base; x.fillRect(0, 0, 128, 128);
+    for (var i = 0; i < 700; i++) {
+      x.fillStyle = 'rgba(0,0,0,' + (Math.random() * 0.06).toFixed(3) + ')';
+      x.fillRect(Math.random() * 128, Math.random() * 128, 3, 3);
+    }
+    x.fillStyle = 'rgba(0,0,0,0.16)';
+    x.fillRect(0, 116, 128, 6);
+    var cols = [8, 72];
+    var rows = [12, 60];
+    for (var a = 0; a < 2; a++) {
+      for (var b = 0; b < 2; b++) {
+        var g = x.createLinearGradient(0, rows[a], 0, rows[a] + 44);
+        g.addColorStop(0, winColor);
+        g.addColorStop(1, 'rgba(30,42,58,0.92)');
+        x.fillStyle = g;
+        x.fillRect(cols[a], rows[a], 48, 44);
+        x.strokeStyle = 'rgba(255,255,255,0.35)';
+        x.lineWidth = 2;
+        x.strokeRect(cols[a] + 1, rows[a] + 1, 46, 42);
+        x.fillStyle = 'rgba(255,255,255,0.14)';
+        x.fillRect(cols[a] + 4, rows[a] + 4, 16, 36);
+      }
+    }
     var t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
@@ -168,15 +185,31 @@ window.startGame = function () {
   }
 
   var buildings = [];
+  var roofMat = new THREE.MeshLambertMaterial({ color: 0x8d8d88 });
+  var tankMat = new THREE.MeshLambertMaterial({ color: 0xb9b2a2 });
+  var acMat = new THREE.MeshLambertMaterial({ color: 0xa4a8ab });
   function addBuilding(cx, cz, w, d, h, color) {
-    var tex = windowTexture(color, 'rgba(255,232,170,0.85)');
-    tex.repeat.set(Math.max(1, Math.round(w / 6)), Math.max(1, Math.round(h / 6)));
-    var mat = new THREE.MeshLambertMaterial({ map: tex });
-    var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    var tex = windowTexture(color, 'rgba(255,226,150,0.9)');
+    tex.repeat.set(Math.max(1, Math.round(w / 7)), Math.max(1, Math.round(h / 7)));
+    var side = new THREE.MeshLambertMaterial({ map: tex });
+    var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [side, side, roofMat, roofMat, side, side]);
     mesh.position.set(cx, h / 2, cz);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     scene.add(mesh);
+    if (h > 8) {
+      var tank = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.6, 8), tankMat);
+      tank.position.set(cx + w * 0.18, h + 0.8, cz - d * 0.18);
+      tank.castShadow = true;
+      scene.add(tank);
+      var ac = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.8, 1.4), acMat);
+      ac.position.set(cx - w * 0.2, h + 0.4, cz + d * 0.2);
+      ac.castShadow = true;
+      scene.add(ac);
+    }
+    var parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.3, 0.4, d + 0.3), roofMat);
+    parapet.position.set(cx, h + 0.2, cz);
+    scene.add(parapet);
     buildings.push({ x: cx, z: cz, w: w, d: d, h: h });
     return mesh;
   }
@@ -201,52 +234,203 @@ window.startGame = function () {
     }
   }
   var places3d = [];
+  var places3d = [];
+  function noiseFill(x, w, h, amount) {
+    for (var i = 0; i < amount; i++) {
+      var a = (Math.random() * 0.07).toFixed(3);
+      x.fillStyle = 'rgba(0,0,0,' + a + ')';
+      x.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      x.fillStyle = 'rgba(255,255,255,0.05)';
+      x.fillRect(Math.random() * w, Math.random() * h, 1, 1);
+    }
+  }
+  function paveTexture(base, grout, tiles) {
+    var c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    var x = c.getContext('2d');
+    x.fillStyle = base; x.fillRect(0, 0, 128, 128);
+    noiseFill(x, 128, 128, 1400);
+    x.strokeStyle = grout; x.lineWidth = 3;
+    var step = 128 / (tiles || 2);
+    for (var i = 0; i <= (tiles || 2); i++) {
+      x.beginPath(); x.moveTo(i * step, 0); x.lineTo(i * step, 128); x.stroke();
+      x.beginPath(); x.moveTo(0, i * step); x.lineTo(128, i * step); x.stroke();
+    }
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  function asphaltTexture() {
+    var c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    var x = c.getContext('2d');
+    x.fillStyle = '#4a4c50'; x.fillRect(0, 0, 128, 128);
+    noiseFill(x, 128, 128, 2600);
+    var t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(6, 6);
+    return t;
+  }
   function buildWorld() {
-    var ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshLambertMaterial({ color: 0x4f6149 }));
+    var groundTex = paveTexture('#55684a', '#4a5b40', 4);
+    groundTex.repeat.set(120, 120);
+    var ground = new THREE.Mesh(new THREE.PlaneGeometry(420, 420), new THREE.MeshLambertMaterial({ map: groundTex }));
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    var roadMat = new THREE.MeshLambertMaterial({ color: 0x45474c });
-    for (var i = -3; i <= 3; i++) {
-      var rx = new THREE.Mesh(new THREE.PlaneGeometry(420, 10), roadMat);
+    var roadTex = asphaltTexture();
+    var roadMat = new THREE.MeshLambertMaterial({ map: roadTex });
+    var RW = 9;
+    for (var i = -3; i <= 2; i++) {
+      var rx = new THREE.Mesh(new THREE.PlaneGeometry(420, RW), roadMat);
       rx.rotation.x = -Math.PI / 2;
-      rx.position.set(0, 0.02, i * 40);
+      rx.position.set(0, 0.03, i * 40 + 20);
       rx.receiveShadow = true;
       scene.add(rx);
-      var rz = new THREE.Mesh(new THREE.PlaneGeometry(10, 420), roadMat);
+      var rz = new THREE.Mesh(new THREE.PlaneGeometry(RW, 420), roadMat);
       rz.rotation.x = -Math.PI / 2;
-      rz.position.set(i * 40, 0.021, 0);
+      rz.position.set(i * 40 + 20, 0.031, 0);
       rz.receiveShadow = true;
       scene.add(rz);
     }
 
-    var walkMat = new THREE.MeshLambertMaterial({ color: 0x8f8d84 });
+    var walkTex = paveTexture('#9d9a90', '#82806f', 4);
+    walkTex.repeat.set(8, 8);
+    var walkMat = new THREE.MeshLambertMaterial({ map: walkTex });
     for (var a = -3; a <= 3; a++) {
       for (var b = -3; b <= 3; b++) {
         if (a === 0 && b === 0) continue;
-        var slab = new THREE.Mesh(new THREE.BoxGeometry(34, 0.24, 34), walkMat);
+        var slab = new THREE.Mesh(new THREE.BoxGeometry(31, 0.24, 31), walkMat);
         slab.position.set(a * 40, 0.12, b * 40);
         slab.receiveShadow = true;
         scene.add(slab);
       }
     }
-    var plaza = new THREE.Mesh(new THREE.BoxGeometry(34, 0.24, 34), new THREE.MeshLambertMaterial({ color: 0x8a887f }));
+    var plazaTex = paveTexture('#8d8b80', '#6e6c62', 3);
+    plazaTex.repeat.set(9, 9);
+    var plaza = new THREE.Mesh(new THREE.BoxGeometry(31, 0.24, 31), new THREE.MeshLambertMaterial({ map: plazaTex }));
     plaza.position.set(0, 0.12, 0);
     plaza.receiveShadow = true;
     scene.add(plaza);
 
-    var lineMat = new THREE.MeshBasicMaterial({ color: 0xf0eee2 });
-    for (var s = -3; s <= 3; s++) {
-      for (var t = -110; t <= 110; t += 12) {
-        var l1 = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 5), lineMat);
+    // plaza props: fountain, benches, planters
+    var stoneMat = new THREE.MeshLambertMaterial({ color: 0xb3b0a4 });
+    var waterMat = new THREE.MeshLambertMaterial({ color: 0x4f93b8, transparent: true, opacity: 0.85 });
+    var basin = new THREE.Mesh(new THREE.CylinderGeometry(3.1, 3.3, 0.6, 18), stoneMat);
+    basin.position.set(0, 0.5, 0);
+    basin.castShadow = true; basin.receiveShadow = true;
+    scene.add(basin);
+    var water = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.12, 18), waterMat);
+    water.position.set(0, 0.76, 0);
+    scene.add(water);
+    var column = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 1.7, 10), stoneMat);
+    column.position.set(0, 1.4, 0);
+    column.castShadow = true;
+    scene.add(column);
+    var bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.5, 0.35, 14), stoneMat);
+    bowl.position.set(0, 2.35, 0);
+    bowl.castShadow = true;
+    scene.add(bowl);
+    var benchMat = new THREE.MeshLambertMaterial({ color: 0x7b5a3a });
+    var legMat = new THREE.MeshLambertMaterial({ color: 0x3a3f44 });
+    for (var bn = 0; bn < 6; bn++) {
+      var ang = bn * Math.PI / 3;
+      var bxx = Math.cos(ang) * 7.4, bzz = Math.sin(ang) * 7.4;
+      var seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 0.8), benchMat);
+      seat.position.set(bxx, 0.72, bzz);
+      seat.rotation.y = -ang + Math.PI / 2;
+      seat.castShadow = true;
+      scene.add(seat);
+      var back = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.6, 0.12), benchMat);
+      back.position.set(bxx - Math.cos(ang) * 0.34, 1.05, bzz - Math.sin(ang) * 0.34);
+      back.rotation.y = -ang + Math.PI / 2;
+      back.castShadow = true;
+      scene.add(back);
+      var lg = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.6, 0.5), legMat);
+      lg.position.set(bxx, 0.36, bzz);
+      lg.rotation.y = -ang + Math.PI / 2;
+      scene.add(lg);
+    }
+    var hedgeMat = new THREE.MeshLambertMaterial({ color: 0x2f6b33 });
+    for (var pl = 0; pl < 4; pl++) {
+      var pa = Math.PI / 4 + pl * Math.PI / 2;
+      var px2 = Math.cos(pa) * 12, pz2 = Math.sin(pa) * 12;
+      var box = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.7, 2.4), stoneMat);
+      box.position.set(px2, 0.5, pz2);
+      box.castShadow = true; box.receiveShadow = true;
+      scene.add(box);
+      var hedge = new THREE.Mesh(new THREE.IcosahedronGeometry(1.25, 0), hedgeMat);
+      hedge.position.set(px2, 1.4, pz2);
+      hedge.castShadow = true;
+      scene.add(hedge);
+    }
+    function parkedCar(px, pz, ry, color) {
+      var g = new THREE.Group();
+      var bodyMat = new THREE.MeshLambertMaterial({ color: color });
+      var b1 = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 4.2), bodyMat);
+      b1.position.y = 0.72; b1.castShadow = true; g.add(b1);
+      var b2 = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.62, 2.2), bodyMat);
+      b2.position.set(0, 1.2, 0.1); b2.castShadow = true; g.add(b2);
+      var gl = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.42, 2.0), new THREE.MeshLambertMaterial({ color: 0x93c3dc }));
+      gl.position.set(0, 1.28, 0.1); g.add(gl);
+      var wm = new THREE.MeshLambertMaterial({ color: 0x161616 });
+      var wp = [[-0.95, -1.3], [0.95, -1.3], [-0.95, 1.3], [0.95, 1.3]];
+      for (var i = 0; i < 4; i++) {
+        var wh = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 10), wm);
+        wh.rotation.z = Math.PI / 2;
+        wh.position.set(wp[i][0], 0.38, wp[i][1]);
+        wh.castShadow = true;
+        g.add(wh);
+      }
+      g.position.set(px, 0, pz);
+      g.rotation.y = ry;
+      scene.add(g);
+      buildings.push({ x: px, z: pz, w: 2.6, d: 4.6, h: 2 });
+      return g;
+    }
+    parkedCar(-40, 8, 0, 0x2f6fa8);
+    parkedCar(-40, -12, 0, 0xb8b6ae);
+    parkedCar(40, 12, Math.PI, 0x8a2f2f);
+    parkedCar(8, 40, Math.PI / 2, 0x2d6b46);
+    parkedCar(-12, -40, Math.PI / 2, 0x39424c);
+
+    var lineMat = new THREE.MeshBasicMaterial({ color: 0xe8e6d8 });
+    for (var s = -3; s <= 2; s++) {
+      var cz = s * 40 + 20;
+      for (var t = -200; t <= 200; t += 11) {
+        if (Math.abs(t - cz) < 7) continue;
+        var l1 = new THREE.Mesh(new THREE.PlaneGeometry(5, 0.34), lineMat);
         l1.rotation.x = -Math.PI / 2;
-        l1.position.set(t, 0.04, s * 40);
+        l1.position.set(t, 0.045, cz);
         scene.add(l1);
-        var l2 = new THREE.Mesh(new THREE.PlaneGeometry(5, 0.5), lineMat);
+        var l2 = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 5), lineMat);
         l2.rotation.x = -Math.PI / 2;
-        l2.position.set(s * 40, 0.041, t);
+        l2.position.set(cz, 0.046, t);
         scene.add(l2);
+      }
+    }
+    for (var cx = -3; cx <= 2; cx++) {
+      for (var cz2 = -3; cz2 <= 2; cz2++) {
+        var ix = cx * 40 + 20, iz = cz2 * 40 + 20;
+        for (var st = -3; st <= 3; st++) {
+          var zeb = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 4.2), lineMat);
+          zeb.rotation.x = -Math.PI / 2;
+          zeb.position.set(ix + st * 1.2, 0.047, iz - 6.6);
+          scene.add(zeb);
+          var zeb2 = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 4.2), lineMat);
+          zeb2.rotation.x = -Math.PI / 2;
+          zeb2.position.set(ix + st * 1.2, 0.047, iz + 6.6);
+          scene.add(zeb2);
+          var zeb3 = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.7), lineMat);
+          zeb3.rotation.x = -Math.PI / 2;
+          zeb3.position.set(ix - 6.6, 0.047, iz + st * 1.2);
+          scene.add(zeb3);
+          var zeb4 = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.7), lineMat);
+          zeb4.rotation.x = -Math.PI / 2;
+          zeb4.position.set(ix + 6.6, 0.047, iz + st * 1.2);
+          scene.add(zeb4);
+        }
       }
     }
 
